@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  ÜBUNGSSEITEN-VORLAGE – Hinweis für Claude:
+  Eine einzige Datei, läuft ohne Server, ohne Konto, ohne Internet-Dienste (Fortschritt im Browser gespeichert).
+  ALLE Inhalte stehen im Block CONFIG weiter unten. Für eine neue Übungsseite normalerweise nur CONFIG austauschen
+  (Titel, Fach, Klasse, Themen, Aufgaben, Spickzettel, Texte) und die Farben in :root anpassen.
+  Die Beispielinhalte („Einheiten & Umrechnen“) sind nur ein Platzhalter – komplett ersetzen.
+  Details: ANLEITUNG-FUER-CLAUDE.txt
+-->
+<title>Mängelreklamation · Übungsseite</title>
+<style>
+:root{
+  --bg:#f6f4ef;--card:#fff;--soft:#fbfaf7;--ink:#16161d;--mut:#64636c;--line:#e7e3da;--line2:#d8d3c7;
+  --acc:#0e6b73;--acc2:#0a5359;--accSoft:#e2f3f2;--ok:#14855a;--okSoft:#e3f5ec;--bad:#c2410c;--badSoft:#fff0e6;
+  --gold:#b7791f;--goldSoft:#fff6df;--r:16px;
+  --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3{font-family:var(--serif);letter-spacing:-.01em;margin:0}
+.wrap{width:min(1080px,calc(100% - 32px));margin:0 auto}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* App-Leiste: Level, XP, Serie, Abzeichen */
+.appbar{position:sticky;top:0;z-index:20;background:#f6f4efe8;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.appbarIn{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{font:700 18px var(--serif);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font:600 12px var(--sans);color:var(--mut)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hudItem{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.hudItem b{font-weight:800}
+.lvlBar{width:60px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.lvlBar i{display:block;height:100%;background:var(--acc);width:0;transition:width .5s}
+
+/* Startbereich */
+.hero{padding:44px 0 10px}
+.eyebrow{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:8px 0 10px}
+.hero p{font-size:18px;color:var(--mut);max-width:640px;margin:0}
+.section{margin-top:34px}
+.section h2{font-size:26px;margin-bottom:4px}
+.section>p{margin:0 0 16px;color:var(--mut)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.level{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:16px 18px;transition:.15s}
+.level:hover{transform:translateY(-1px);border-color:var(--line2)}
+.level.active{border-color:var(--acc);background:var(--accSoft)}
+.level b{display:block;font-size:18px}.level span{color:var(--mut);font-size:14px}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.mission{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:.15s}
+.mission:hover{transform:translateY(-1px);border-color:var(--line2);box-shadow:0 6px 18px #0000000d}
+.mIcon{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:var(--soft);border-radius:12px}
+.mission b{display:block;font-size:16px}.mission small{color:var(--mut)}
+.ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring:after{content:attr(data-t);width:32px;height:32px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:11px;font-weight:800}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line2);background:var(--card);font-weight:700}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{background:var(--acc2)}
+.btn.ghost{background:transparent}
+
+/* Spiel */
+.game{scroll-margin-top:80px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;margin:28px 0;box-shadow:0 10px 30px #00000010}
+.gameHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.gameHead h2{font-size:28px}.gameHead .meta{color:var(--mut);font-size:14px}
+.dots{display:flex;gap:6px;margin:4px 0 18px}.dots i{flex:1;height:7px;border-radius:9px;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.bad{background:#f0a37a}.dots i.now{background:var(--acc)}
+.promptCard{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center}
+.typeTag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);background:var(--accSoft);border-radius:99px;padding:3px 10px;margin-bottom:12px}
+.prompt{font-size:22px;line-height:1.5}
+.blank{width:150px;font:inherit;font-size:20px;text-align:center;border:none;border-bottom:3px solid var(--acc);background:transparent;padding:2px 6px;outline:none}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px}
+.choice{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;text-align:left}
+.choice:hover{border-color:var(--line2)}.choice.sel{border-color:var(--acc);background:var(--accSoft)}
+.choice.right{border-color:var(--ok);background:var(--okSoft)}.choice.wrong{border-color:var(--bad);background:var(--badSoft)}
+.sortList{display:flex;flex-direction:column;gap:8px;max-width:460px;margin:16px auto 0}
+.sortItem{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left}
+.sortItem span{flex:1;font-weight:600}.sortItem button{border:1px solid var(--line);background:var(--soft);border-radius:8px;width:34px;height:30px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.feedback{min-height:54px;margin-top:16px;border-radius:14px;padding:12px 16px;font-weight:600;display:none}
+.feedback.ok{display:block;background:var(--okSoft);color:var(--ok)}
+.feedback.bad{display:block;background:var(--badSoft);color:var(--bad)}
+.feedback.info{display:block;background:var(--goldSoft);color:var(--gold)}
+.feedback small{display:block;font-weight:500;color:var(--ink);margin-top:4px}
+.result{text-align:center;padding:10px 0}
+.stars{font-size:46px;letter-spacing:6px;margin:6px 0}
+.result h2{font-size:32px}.result p{color:var(--mut)}
+
+/* Abzeichen + Toast + Konfetti */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.badge .e{font-size:30px}.badge b{display:block;font-size:14px}.badge small{color:var(--mut);font-size:12px}
+.badge.locked{opacity:.35;filter:grayscale(1)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:0 10px 30px #0004;transition:transform .35s;z-index:50}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:60;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}.pop{animation:pop .4s}
+
+/* Spickzettel */
+.cheat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+.cheat h3{font-size:18px;margin:14px 0 6px}.cheat h3:first-child{margin-top:0}
+.cheat table{width:100%;border-collapse:collapse;font-size:15px}.cheat td,.cheat th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.cheat th{background:var(--soft)}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:40px 0 30px}
+@media(max-width:720px){.levels{grid-template-columns:1fr}.hud .lbl{display:none}.game{padding:18px}.prompt{font-size:19px}.brand small{display:none}}
+@media print{.appbar,.hero,.section:not(.printMe),.game,footer,.tools,.noPrint{display:none!important}body{background:#fff}.cheat{border:none;padding:0}}
+</style>
+</head>
+<body>
+
+<header class="appbar"><div class="wrap appbarIn">
+  <div class="brand" id="brand">Übungsseite<small></small></div>
+  <div class="hud">
+    <div class="hudItem" title="Dein Level">🎖️ <span class="lbl">Level</span> <b id="lvl">1</b><div class="lvlBar"><i id="lvlBar"></i></div></div>
+    <div class="hudItem" title="Erfahrungspunkte">⭐ <b id="xp">0</b><span class="lbl">XP</span></div>
+    <div class="hudItem" title="Richtige Antworten in Folge">🔥 <b id="streak">0</b></div>
+    <div class="hudItem" title="Abzeichen">🏅 <b id="badgeCount">0</b></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="hero" id="hero">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+  </section>
+
+  <section class="section">
+    <h2>1 · Wähle deinen Schwierigkeitsgrad</h2>
+    <p>Du kannst jederzeit wechseln. Höhere Stufen bringen mehr XP.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section class="section" id="missionSection">
+    <h2>2 · Wähle eine Mission</h2>
+    <p>Jede Mission hat <span id="roundLen">5</span> Aufgaben. Der Ring zeigt, wie viel du auf dieser Stufe schon geschafft hast.</p>
+    <div class="missions" id="missions"></div>
+    <div class="tools">
+      <button class="btn" id="cheatBtn">📄 Spickzettel ansehen</button>
+      <button class="btn ghost" id="resetBtn">↺ Fortschritt zurücksetzen</button>
+    </div>
+  </section>
+
+  <section class="game" id="game" hidden aria-live="polite"></section>
+
+  <section class="section">
+    <h2>Deine Abzeichen</h2>
+    <p>Sammle sie alle!</p>
+    <div class="badges" id="badges"></div>
+  </section>
+
+  <section class="section printMe" id="cheatSection" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 id="cheatTitle">Spickzettel</h2>
+      <button class="btn noPrint" onclick="window.print()">🖨️ Drucken</button>
+    </div>
+    <div class="cheat" id="cheat"></div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   CONFIG – HIER alle Inhalte anpassen (Claude: nur diesen Block ersetzen)
+   Aufgabentypen:
+     {type:"gap",    q:"Text mit ___ Lücke", a:["Lösung","Alternative"], hint:"Tipp", explain:"Erklärung"}
+     {type:"choice", q:"Frage", options:["A","B","C"], a:0, hint:"…", explain:"…"}      (a = Index der richtigen Option)
+     {type:"truefalse", q:"Aussage", a:true, hint:"…", explain:"…"}
+     {type:"sort",   q:"Bringe in die richtige Reihenfolge", items:["1.","2.","3."], hint:"…", explain:"…"} (items in RICHTIGER Reihenfolge)
+   Jede Mission hat Aufgaben für die Stufen basis / standard / profi (je mind. so viele wie roundLength).
+   ===================================================================== */
+const CONFIG = {
+  storageKey: "maengelreklamation-ft-mittelstufe",
+  subject: "Wirtschaftslehre · FT Mittelstufe · Maler und Lackierer",
+  title: "Mängelreklamation",
+  intro: "Falsche Farbe geliefert? Eimer verbeult? Tapete fehlerhaft? Hier übst du, was der Malerbetrieb dann tun muss – mit Tipps, Erklärungen und Abzeichen. Dein Fortschritt wird auf diesem Gerät gespeichert.",
+  teacher: "Frau Krischer",
+  roundLength: 5,
+  levels: {
+    basis:    {name:"Basis",    text:"Grundlagen sicher üben",    xp:10, icon:"🖌️"},
+    standard: {name:"Standard", text:"Typische Fälle aus dem Betrieb", xp:15, icon:"🎨"},
+    profi:    {name:"Profi",    text:"Knifflige Fälle – für Ehrgeizige", xp:20, icon:"🏆"}
+  },
+  missions: [
+    { id:"arten", icon:"🔍", title:"Welcher Mangel?", sub:"Art · Menge · Beschaffenheit · Montage",
+      basis:[
+        {type:"choice", q:"Bestellt: 20 Eimer Fassadenfarbe. Geliefert: 20 Eimer Innenwandfarbe. Welcher Mangel?", options:["Mangel in der Art (Falschlieferung)","Mangel in der Menge","Mangel in der Beschaffenheit"], a:0, hint:"Es kam eine ganz andere Ware.", explain:"Eine andere Ware als bestellt = Mangel in der Art (Falschlieferung)."},
+        {type:"choice", q:"Bestellt: 50 Rollen Raufaser. Geliefert: 40 Rollen. Welcher Mangel?", options:["Mangel in der Art","Mangel in der Menge","Rechtsmangel"], a:1, hint:"Zähl nach.", explain:"Es fehlen 10 Rollen = Mangel in der Menge (Zuweniglieferung)."},
+        {type:"choice", q:"Der Lack ist eingetrocknet und klumpig. Welcher Mangel?", options:["Mangel in der Menge","Mangel in der Beschaffenheit (Güte)","Mangel in der Art"], a:1, hint:"Richtige Ware, richtige Menge – aber die Qualität stimmt nicht.", explain:"Ware ist unbrauchbar oder schlecht = Mangel in der Beschaffenheit (Güte)."},
+        {type:"truefalse", q:"Ein Mangel liegt vor, wenn die gelieferte Ware nicht so ist wie im Kaufvertrag vereinbart.", a:true, hint:"Vergleiche: vereinbart ↔ geliefert.", explain:"Richtig. Weicht die Ware vom Vertrag ab, ist sie mangelhaft."},
+        {type:"truefalse", q:"Ein verbeulter Farbeimer, aus dem Farbe ausläuft, ist mangelhaft.", a:true, hint:"Kannst du die Ware so verwenden?", explain:"Richtig – Mangel in der Beschaffenheit."},
+        {type:"gap", q:"Kommt eine andere Ware als bestellt, nennt man das ___.", a:["Falschlieferung","Falschlieferungen"], hint:"Falsch … ", explain:"Falschlieferung = Mangel in der Art."},
+        {type:"choice", q:"Statt Farbton „Sonnengelb“ kommt „Zitronengelb“. Welcher Mangel?", options:["Mangel in der Art (Falschlieferung)","Mangel in der Menge","Kein Mangel"], a:0, hint:"Ist es die bestellte Ware?", explain:"Ein anderer Farbton als bestellt ist eine andere Ware = Falschlieferung."}
+      ],
+      standard:[
+        {type:"choice", q:"Das Spritzgerät funktioniert, aber der Monteur des Händlers hat es falsch angeschlossen. Welcher Mangel?", options:["Montagemangel","Mangel in der Menge","Rechtsmangel"], a:0, hint:"Der Fehler passierte beim Aufbauen.", explain:"Fehler beim Aufbau durch den Verkäufer = Montagemangel."},
+        {type:"choice", q:"Die Aufbauanleitung des Gerüsts ist so fehlerhaft, dass der Betrieb es falsch aufbaut. Welcher Mangel?", options:["Mangel in der Art","Mangelhafte Montageanleitung","Kein Mangel – eigener Fehler"], a:1, hint:"Wer ist schuld, wenn die Anleitung falsch ist?", explain:"Eine fehlerhafte Montageanleitung ist ein Sachmangel."},
+        {type:"choice", q:"Werbung: „Deckt in einem Anstrich.“ Tatsächlich braucht man drei Anstriche. Welcher Mangel?", options:["Mangel durch falsche Werbeaussage","Mangel in der Menge","Kein Mangel"], a:0, hint:"Der Käufer darf sich auf die Werbung verlassen.", explain:"Hält die Ware nicht, was die Werbung verspricht, ist sie mangelhaft."},
+        {type:"truefalse", q:"Der Großhändler verkauft Abdeckfolie, die ihm gar nicht gehört (sie wurde gestohlen). Das ist ein Rechtsmangel.", a:true, hint:"Kann der Käufer Eigentümer werden?", explain:"Richtig. Hat ein Dritter Rechte an der Ware, liegt ein Rechtsmangel vor."},
+        {type:"choice", q:"Auf dem Etikett steht „lösemittelfrei“. Der Lack enthält aber Lösemittel. Welcher Mangel?", options:["Mangel in der Beschaffenheit","Mangel in der Menge","Montagemangel"], a:0, hint:"Die Eigenschaft der Ware stimmt nicht.", explain:"Eine zugesagte Eigenschaft fehlt = Mangel in der Beschaffenheit."},
+        {type:"truefalse", q:"Wenn 5 von 30 Tapetenrollen einen Druckfehler haben, liegt ein Mangel in der Menge vor.", a:false, hint:"Die Menge stimmt – 30 Rollen sind da.", explain:"Falsch. Die Rollen sind fehlerhaft = Mangel in der Beschaffenheit."},
+        {type:"choice", q:"Bestellt: 30 Rollen Malervlies. Geliefert: 30 Rollen – aber 6 davon sind nass und verschimmelt. Welcher Mangel?", options:["Mangel in der Menge","Mangel in der Beschaffenheit","Mangel in der Art"], a:1, hint:"Die Anzahl stimmt.", explain:"Die Menge stimmt, aber 6 Rollen sind unbrauchbar = Mangel in der Beschaffenheit."}
+      ],
+      profi:[
+        {type:"choice", q:"Bestellt: Dispersionsfarbe, 10-Liter-Eimer. Geliefert: richtige Farbe, aber in 5-Liter-Eimern, insgesamt die gleiche Menge. Liegt ein Mangel vor?", options:["Ja – vereinbart war etwas anderes","Nein – die Gesamtmenge stimmt","Nur wenn die Farbe schlecht ist"], a:0, hint:"Maßstab ist immer der Vertrag.", explain:"Der Vertrag nennt 10-Liter-Eimer. Weicht die Lieferung davon ab, ist sie mangelhaft."},
+        {type:"truefalse", q:"Ein Mangel muss schon bei der Übergabe der Ware vorhanden sein.", a:true, hint:"Wer ist verantwortlich, wenn der Azubi den Eimer später fallen lässt?", explain:"Richtig. Entsteht der Schaden erst danach beim Käufer, haftet der Verkäufer nicht."},
+        {type:"choice", q:"Der Betrieb hat Farbe „Weiß matt“ bestellt. Sie ist weiß und matt, vergilbt aber schon nach zwei Wochen an der Wand. Welche Aussage stimmt?", options:["Mangel in der Beschaffenheit – Farbe muss sich für die übliche Verwendung eignen","Kein Mangel – Farbe und Glanz stimmen","Mangel in der Art"], a:0, hint:"Die Ware muss auch für den normalen Zweck taugen.", explain:"Ware muss sich für die gewöhnliche Verwendung eignen. Schnelles Vergilben ist ein Beschaffenheitsmangel."},
+        {type:"truefalse", q:"Wenn der Malermeister den Mangel beim Kauf schon kannte, kann er sich später trotzdem auf ihn berufen.", a:false, hint:"Wer wissentlich fehlerhafte Ware kauft …", explain:"Falsch. Kennt der Käufer den Mangel beim Kauf, hat er grundsätzlich keine Mängelrechte."},
+        {type:"gap", q:"Hat ein Dritter Rechte an der Ware (z. B. sie ist gestohlen), liegt ein ___ vor.", a:["Rechtsmangel"], hint:"Kein Sach…, sondern ein …", explain:"Das ist ein Rechtsmangel."},
+        {type:"choice", q:"Welcher Fall ist KEIN Mangel?", options:["Der Lack wurde im Betrieb falsch gelagert und ist eingefroren","Der Lack war schon bei Lieferung eingedickt","Statt Klarlack kam Buntlack"], a:0, hint:"Wann ist der Fehler entstanden?", explain:"Falsche Lagerung im eigenen Betrieb ist kein Mangel des Verkäufers."}
+      ]},
+    { id:"fristen", icon:"⏰", title:"Prüfen & Fristen", sub:"offen · versteckt · arglistig",
+      basis:[
+        {type:"choice", q:"Der Eimer ist sichtbar verbeult. Was für ein Mangel ist das?", options:["Offener Mangel","Versteckter Mangel","Arglistig verschwiegener Mangel"], a:0, hint:"Sieht man es sofort?", explain:"Sofort erkennbar = offener Mangel."},
+        {type:"choice", q:"Die Farbe blättert erst nach drei Wochen an der Wand ab. Was für ein Mangel ist das?", options:["Offener Mangel","Versteckter Mangel","Kein Mangel"], a:1, hint:"Konnte man das bei der Lieferung sehen?", explain:"Erst später erkennbar = versteckter Mangel."},
+        {type:"choice", q:"Der Händler weiß, dass der Lack zu alt ist, sagt aber nichts. Was für ein Mangel ist das?", options:["Offener Mangel","Arglistig verschwiegener Mangel","Mangel in der Menge"], a:1, hint:"Er verschweigt es absichtlich.", explain:"Absichtlich verschwiegen = arglistig verschwiegener Mangel."},
+        {type:"truefalse", q:"Die Gewährleistungsfrist beträgt in der Regel 2 Jahre ab Lieferung.", a:true, hint:"Gilt für neue Ware.", explain:"Richtig. Bei neuen Sachen sind es 2 Jahre ab Übergabe."},
+        {type:"gap", q:"Die gesetzliche Gewährleistung für neue Ware dauert ___ Jahre.", a:["2","zwei"], hint:"Zahl zwischen 1 und 3.", explain:"2 Jahre ab Übergabe der Ware."},
+        {type:"truefalse", q:"Ein Malerbetrieb muss Lieferungen vom Großhändler sofort prüfen.", a:true, hint:"Beide sind Kaufleute.", explain:"Richtig. Beim Handelskauf gilt die Pflicht zur unverzüglichen Prüfung."}
+      ],
+      standard:[
+        {type:"gap", q:"Beim Handelskauf muss ein offener Mangel ___ gerügt werden.", a:["unverzüglich","sofort"], hint:"Ohne schuldhaftes Zögern.", explain:"Offene Mängel muss der Kaufmann unverzüglich rügen (§ 377 HGB)."},
+        {type:"choice", q:"Der Malerbetrieb entdeckt nach 8 Monaten einen versteckten Mangel an einem Spritzgerät vom Großhändler. Wann muss er rügen?", options:["Unverzüglich nach der Entdeckung","Innerhalb von 3 Jahren","Gar nicht mehr – zu spät"], a:0, hint:"Die Uhr startet beim Entdecken.", explain:"Versteckte Mängel: unverzüglich nach Entdeckung, innerhalb der 2-jährigen Gewährleistung."},
+        {type:"truefalse", q:"Prüft ein Malerbetrieb die Lieferung vom Großhändler nicht und rügt den offenen Mangel erst nach 3 Wochen, verliert er seine Rechte.", a:true, hint:"Was passiert bei zu später Rüge im Handelskauf?", explain:"Richtig. Die Ware gilt dann als genehmigt."},
+        {type:"choice", q:"Was bedeutet „zweiseitiger Handelskauf“?", options:["Käufer und Verkäufer sind beide Kaufleute","Nur der Verkäufer ist Kaufmann","Beide sind Privatpersonen"], a:0, hint:"Zwei Seiten …", explain:"Beide Vertragspartner sind Kaufleute, z. B. Malerbetrieb und Großhändler."},
+        {type:"choice", q:"Eine Privatkundin kauft im Baumarkt Farbe. Welcher Kauf ist das?", options:["Verbrauchsgüterkauf","Zweiseitiger Handelskauf","Bürgerlicher Kauf"], a:0, hint:"Unternehmer verkauft an Verbraucherin.", explain:"Unternehmer → Verbraucher = Verbrauchsgüterkauf."},
+        {type:"truefalse", q:"Eine Privatkundin muss einen offenen Mangel nicht sofort melden – sie hat dafür die 2 Jahre Gewährleistung Zeit.", a:true, hint:"Die strenge Rügepflicht gilt nur unter Kaufleuten.", explain:"Richtig. Die sofortige Rügepflicht gilt nur beim Handelskauf. Melden sollte sie es trotzdem bald."},
+        {type:"sort", q:"Bring die Schritte beim Wareneingang im Malerbetrieb in die richtige Reihenfolge.", items:["Lieferschein mit Bestellung vergleichen","Ware auf Menge und Schäden prüfen","Mangel auf dem Lieferschein vermerken","Mängelrüge an den Lieferanten schicken"], hint:"Erst vergleichen, dann prüfen, dann festhalten …", explain:"Vergleichen → prüfen → vermerken → rügen."}
+      ],
+      profi:[
+        {type:"choice", q:"Der Händler hat verschwiegen, dass die Grundierung schon abgelaufen war. Der Betrieb merkt es nach 2,5 Jahren. Was gilt?", options:["Zu spät – 2 Jahre sind vorbei","Bei Arglist gilt die regelmäßige Verjährung von 3 Jahren ab Ende des Jahres, in dem man es erfährt","Arglistige Mängel verjähren nach 6 Monaten"], a:1, hint:"Wer täuscht, soll nicht durch kurze Fristen geschützt werden.", explain:"Arglistig verschwiegene Mängel: regelmäßige Verjährung 3 Jahre ab Ende des Jahres der Kenntnis."},
+        {type:"truefalse", q:"Beim Verbrauchsgüterkauf wird im ersten Jahr nach der Übergabe vermutet, dass der Mangel schon bei der Übergabe da war.", a:true, hint:"Beweislastumkehr.", explain:"Richtig (§ 477 BGB). In diesem Jahr muss der Verkäufer beweisen, dass die Ware in Ordnung war."},
+        {type:"gap", q:"Rügt ein Kaufmann einen offenen Mangel nicht rechtzeitig, gilt die Ware als ___.", a:["genehmigt","angenommen"], hint:"Er hat sie stillschweigend …", explain:"Die Ware gilt als genehmigt – die Mängelrechte sind weg."},
+        {type:"choice", q:"Lieferung kommt Freitag, 15 Uhr. Wann sollte der Malerbetrieb spätestens prüfen und einen offenen Mangel rügen?", options:["Am nächsten Arbeitstag","In 14 Tagen","Wenn die Farbe auf der Baustelle gebraucht wird"], a:0, hint:"Unverzüglich = ohne schuldhaftes Zögern.", explain:"Unverzüglich heißt: so schnell wie im normalen Geschäftsgang möglich, also spätestens am nächsten Arbeitstag."},
+        {type:"truefalse", q:"Bei gebrauchten Sachen darf ein Händler die Gewährleistung gegenüber Verbrauchern auf 1 Jahr verkürzen.", a:true, hint:"Gebrauchtes Gerüst, gebrauchter Kompressor …", explain:"Richtig. Bei gebrauchten Sachen ist eine Verkürzung auf 1 Jahr möglich."},
+        {type:"sort", q:"Sortiere die Fristen von kurz nach lang.", items:["Rüge eines offenen Mangels beim Handelskauf","Beweislastumkehr beim Verbrauchsgüterkauf","Gewährleistung bei neuer Ware","Verjährung bei arglistig verschwiegenem Mangel"], hint:"unverzüglich < 1 Jahr < 2 Jahre < 3 Jahre", explain:"Unverzüglich < 1 Jahr < 2 Jahre < 3 Jahre."}
+      ]},
+    { id:"rechte", icon:"⚖️", title:"Rechte des Käufers", sub:"Nacherfüllung · Rücktritt · Minderung",
+      basis:[
+        {type:"choice", q:"Was darf der Malerbetrieb ZUERST verlangen?", options:["Nacherfüllung","Rücktritt","Schadensersatz"], a:0, hint:"Der Verkäufer bekommt eine zweite Chance.", explain:"Vorrangig gilt die Nacherfüllung."},
+        {type:"gap", q:"Der Händler soll den Mangel beheben oder neue Ware liefern. Das heißt ___.", a:["Nacherfüllung","Nacherfuellung"], hint:"Nach…", explain:"Nacherfüllung = Nachbesserung oder Ersatzlieferung."},
+        {type:"choice", q:"Der Händler repariert das defekte Rührgerät. Wie heißt das?", options:["Nachbesserung","Ersatzlieferung","Minderung"], a:0, hint:"Reparieren = nach…", explain:"Reparatur = Nachbesserung."},
+        {type:"choice", q:"Der Händler tauscht den eingetrockneten Lack gegen neuen. Wie heißt das?", options:["Nachbesserung","Ersatzlieferung (Neulieferung)","Rücktritt"], a:1, hint:"Neue, mangelfreie Ware.", explain:"Austausch = Ersatzlieferung."},
+        {type:"truefalse", q:"Bei der Minderung behält der Käufer die Ware und zahlt weniger.", a:true, hint:"Mindern = verringern.", explain:"Richtig. Der Kaufpreis wird herabgesetzt."},
+        {type:"truefalse", q:"Bei einem Rücktritt gibt der Käufer die Ware zurück und bekommt sein Geld wieder.", a:true, hint:"Der Vertrag wird rückgängig gemacht.", explain:"Richtig. Ware zurück – Geld zurück."}
+      ],
+      standard:[
+        {type:"truefalse", q:"Der Käufer darf wählen, ob er Nachbesserung oder Ersatzlieferung möchte.", a:true, hint:"Wer hat das Wahlrecht?", explain:"Richtig. Der Käufer wählt (§ 439 BGB) – außer die Wahl ist für den Verkäufer unverhältnismäßig teuer."},
+        {type:"choice", q:"Wann darf der Malerbetrieb vom Vertrag zurücktreten?", options:["Sofort, sobald er einen Mangel findet","Wenn die Nacherfüllung fehlgeschlagen ist oder die Frist ergebnislos abgelaufen ist","Nie"], a:1, hint:"Erst die zweite Chance.", explain:"Rücktritt und Minderung sind nachrangig: erst nach erfolgloser Nacherfüllung."},
+        {type:"truefalse", q:"Die Kosten für die Nacherfüllung (z. B. Versand, Arbeit) trägt der Käufer.", a:false, hint:"Wer hat den Fehler verursacht?", explain:"Falsch. Die Kosten der Nacherfüllung trägt der Verkäufer."},
+        {type:"choice", q:"Wann gilt eine Nachbesserung in der Regel als fehlgeschlagen?", options:["Nach dem ersten Versuch","Nach dem zweiten erfolglosen Versuch","Nach fünf Versuchen"], a:1, hint:"Zwei Chancen.", explain:"In der Regel nach dem zweiten erfolglosen Versuch (§ 440 BGB)."},
+        {type:"choice", q:"Auf 3 von 40 Tapetenrollen ist ein kleiner Farbfleck am Rand. Die Rollen sind noch nutzbar. Welches Recht passt am besten nach erfolgloser Nacherfüllung?", options:["Minderung","Rücktritt vom ganzen Vertrag","Gar keines"], a:0, hint:"Kleiner Mangel – Ware ist trotzdem brauchbar.", explain:"Bei einem kleinen (unerheblichen) Mangel ist der Rücktritt ausgeschlossen. Minderung ist möglich."},
+        {type:"sort", q:"Bring den Ablauf in die richtige Reihenfolge.", items:["Mangel entdecken","Mangel rügen","Nacherfüllung mit Frist verlangen","Frist läuft ergebnislos ab","Rücktritt oder Minderung erklären"], hint:"Erst die zweite Chance, dann die weiteren Rechte.", explain:"Entdecken → rügen → Nacherfüllung mit Frist → Frist abgelaufen → Rücktritt/Minderung."}
+      ],
+      profi:[
+        {type:"choice", q:"Wegen fehlerhafter Grundierung muss der Betrieb eine ganze Fassade neu streichen. Wann bekommt er Schadensersatz?", options:["Immer automatisch","Wenn der Verkäufer den Mangel zu vertreten hat (Verschulden)","Nie"], a:1, hint:"Schadensersatz setzt meist Schuld voraus.", explain:"Schadensersatz gibt es nur, wenn der Verkäufer den Mangel zu vertreten hat (Vorsatz oder Fahrlässigkeit)."},
+        {type:"truefalse", q:"Bei einem unerheblichen Mangel ist der Rücktritt ausgeschlossen, eine Minderung aber möglich.", a:true, hint:"Kleiner Fehler – lohnt sich dafür die ganze Rückabwicklung?", explain:"Richtig (§ 323 Abs. 5 BGB). Minderung bleibt möglich."},
+        {type:"choice", q:"Garantie oder Gewährleistung? Der Hersteller verspricht freiwillig: „5 Jahre Haltbarkeit auf unsere Fassadenfarbe.“", options:["Garantie","Gewährleistung","Minderung"], a:0, hint:"Freiwillig oder gesetzlich?", explain:"Garantie = freiwilliges Versprechen (oft vom Hersteller). Gewährleistung = gesetzliche Pflicht des Verkäufers."},
+        {type:"gap", q:"Wer Minderung verlangt, zahlt einen niedrigeren ___.", a:["Kaufpreis","Preis"], hint:"Was wird gemindert?", explain:"Der Kaufpreis wird herabgesetzt."},
+        {type:"truefalse", q:"Der Malerbetrieb kann Rücktritt und gleichzeitig Minderung für dieselbe Ware verlangen.", a:false, hint:"Ware zurückgeben UND behalten?", explain:"Falsch. Rücktritt (Ware zurück) und Minderung (Ware behalten) schließen sich aus."},
+        {type:"choice", q:"Ersatzlieferung für eine Sonderanfertigung (extra gemischter Farbton) würde den Händler 800 € kosten, Nachbesserung nur 50 €. Was gilt?", options:["Der Händler darf die teure Variante verweigern","Der Käufer bekommt immer seine Wahl","Der Käufer muss beides bezahlen"], a:0, hint:"Unverhältnismäßige Kosten.", explain:"Ist eine Art der Nacherfüllung unverhältnismäßig teuer, darf der Verkäufer sie verweigern (§ 439 Abs. 4 BGB)."}
+      ]},
+    { id:"ruege", icon:"✉️", title:"Mängelrüge schreiben", sub:"Aufbau · Formulierungen",
+      basis:[
+        {type:"gap", q:"Die schriftliche Beschwerde über einen Mangel heißt ___.", a:["Mängelrüge","Maengelruege","Reklamation","Mängelreklamation"], hint:"Mängel… / Rekla…", explain:"Mängelrüge (auch: Reklamation)."},
+        {type:"truefalse", q:"Eine Mängelrüge sollte man schriftlich schicken, damit man sie beweisen kann.", a:true, hint:"Was ist, wenn es Streit gibt?", explain:"Richtig. Schriftlich (z. B. E-Mail, Brief) ist sicherer zum Beweisen."},
+        {type:"choice", q:"Was gehört unbedingt in eine Mängelrüge?", options:["Genaue Beschreibung des Mangels","Die Lieblingsfarbe des Chefs","Eine Drohung mit dem Anwalt"], a:0, hint:"Was muss der Händler wissen?", explain:"Der Mangel muss genau beschrieben werden."},
+        {type:"choice", q:"Welcher Betreff passt am besten?", options:["Mängelrüge zu Ihrer Lieferung vom 12.11., Lieferschein-Nr. 4711","Hallo!","Ärger!!!"], a:0, hint:"Kurz, sachlich, mit Nummer.", explain:"Ein guter Betreff nennt Anlass, Datum und Nummer."},
+        {type:"truefalse", q:"In einer Mängelrüge darf man ruhig unhöflich sein, weil der Händler ja einen Fehler gemacht hat.", a:false, hint:"Man will noch weiter zusammenarbeiten.", explain:"Falsch. Sachlich und höflich bleiben – das wirkt professionell."},
+        {type:"choice", q:"Welche Angabe hilft dem Händler, die Lieferung zu finden?", options:["Bestell- oder Lieferscheinnummer","Das Wetter am Liefertag","Der Name des Azubis"], a:0, hint:"Woran erkennt der Händler die Lieferung?", explain:"Bestell-, Lieferschein- oder Rechnungsnummer angeben."}
+      ],
+      standard:[
+        {type:"sort", q:"Bring die Teile der Mängelrüge in die richtige Reihenfolge.", items:["Betreff mit Lieferschein-Nr.","Anrede","Bezug auf die Lieferung","Genaue Beschreibung des Mangels","Forderung (z. B. Ersatzlieferung)","Frist setzen","Gruß"], hint:"Wie bei jedem Geschäftsbrief.", explain:"Betreff → Anrede → Bezug → Mangel → Forderung → Frist → Gruß."},
+        {type:"choice", q:"Welche Mangelbeschreibung ist am besten?", options:["„Die Farbe ist irgendwie komisch.“","„8 von 20 Eimern ‚Fassadenweiß‘ sind eingetrocknet und nicht verwendbar.“","„Alles kaputt!“"], a:1, hint:"Genau: wie viele, was, welcher Fehler?", explain:"Gute Beschreibung: Anzahl, Artikel, konkreter Fehler."},
+        {type:"choice", q:"Welche Frist ist angemessen?", options:["„bis morgen früh um 6 Uhr“","„bis zum 20.12. (in 7 Tagen)“","„irgendwann“"], a:1, hint:"Konkret und machbar.", explain:"Eine Frist muss ein festes Datum haben und realistisch sein."},
+        {type:"truefalse", q:"In der Mängelrüge sollte stehen, welches Recht der Betrieb geltend macht, z. B. Ersatzlieferung.", a:true, hint:"Was soll der Händler tun?", explain:"Richtig. Die Forderung muss klar sein."},
+        {type:"choice", q:"Welcher Satz ist eine passende Forderung?", options:["„Wir bitten Sie, uns bis zum 20.12. acht neue Eimer kostenfrei zu liefern.“","„Machen Sie halt was.“","„Wir wollen sofort unser Geld und Schadensersatz!“"], a:0, hint:"Zuerst Nacherfüllung – höflich und konkret.", explain:"Zuerst Nacherfüllung verlangen, mit Menge und Frist."},
+        {type:"truefalse", q:"Fotos vom beschädigten Eimer kann man der Mängelrüge als Anlage beilegen.", a:true, hint:"Beweise helfen.", explain:"Richtig. Fotos sind gute Beweise."}
+      ],
+      profi:[
+        {type:"choice", q:"Welche Formulierung ist sachlich UND verbindlich?", options:["„Sollten Sie bis zum 20.12. nicht liefern, behalten wir uns den Rücktritt vom Vertrag vor.“","„Wenn nichts passiert, kaufen wir nie wieder bei Ihnen!!!“","„Vielleicht könnten Sie eventuell mal schauen?“"], a:0, hint:"Klar, höflich, mit Folge.", explain:"Sachlich, mit Frist und Hinweis auf die weiteren Rechte."},
+        {type:"truefalse", q:"Die Mängelrüge muss beim Handelskauf auch dann schnell raus, wenn der Chef gerade im Urlaub ist.", a:true, hint:"Unverzüglich gilt für den Betrieb.", explain:"Richtig. Der Betrieb muss organisieren, dass unverzüglich gerügt wird."},
+        {type:"choice", q:"Was fehlt in dieser Mängelrüge? „Sehr geehrte Damen und Herren, die Lieferung vom 12.11. (Lieferschein 4711) war fehlerhaft: 8 Eimer sind eingetrocknet. Mit freundlichen Grüßen“", options:["Forderung und Frist","Betreff","Datum der Lieferung"], a:0, hint:"Was soll der Händler bis wann tun?", explain:"Es fehlt, was der Betrieb verlangt (z. B. Ersatzlieferung) und bis wann."},
+        {type:"gap", q:"Ein Termin, bis zu dem der Händler handeln muss, heißt ___.", a:["Frist","Nachfrist"], hint:"F…", explain:"Frist (bei Nacherfüllung auch Nachfrist)."},
+        {type:"choice", q:"Der Fahrer liefert, der Azubi sieht sofort zwei zerdrückte Kartons Abdeckvlies. Was ist am klügsten?", options:["Schaden auf dem Lieferschein vermerken und vom Fahrer bestätigen lassen, dann rügen","Nichts sagen und später anrufen","Ware einfach behalten und benutzen"], a:0, hint:"Beweis sichern – sofort.", explain:"Schaden auf dem Lieferschein vermerken, bestätigen lassen und unverzüglich schriftlich rügen."},
+        {type:"sort", q:"Verbessere die Reihenfolge dieser Sätze einer Mängelrüge.", items:["„Am 12.11. erhielten wir Ihre Lieferung (Lieferschein 4711).“","„Bei der Prüfung stellten wir fest, dass 8 Eimer eingetrocknet sind.“","„Bitte liefern Sie uns kostenfrei 8 neue Eimer.“","„Wir erwarten die Lieferung bis zum 20.12.“","„Mit freundlichen Grüßen“"], hint:"Bezug → Mangel → Forderung → Frist → Gruß.", explain:"Bezug → Mangel → Forderung → Frist → Gruß."}
+      ]}
+  ],
+  cheatsheet: [
+    {title:"Mängelarten", rows:[["Mangel in der Art","Falsche Ware (z. B. Innen- statt Fassadenfarbe)"],["Mangel in der Menge","Zu wenig geliefert"],["Mangel in der Beschaffenheit","Schlechte Qualität, beschädigt (eingetrocknet, verbeult)"],["Montagemangel / Anleitung","Falsch aufgebaut oder fehlerhafte Aufbauanleitung"],["Falsche Werbeaussage","Ware hält nicht, was die Werbung verspricht"],["Rechtsmangel","Ein anderer hat Rechte an der Ware (z. B. gestohlen)"]]},
+    {title:"Erkennbarkeit", rows:[["Offener Mangel","Sofort sichtbar"],["Versteckter Mangel","Erst später erkennbar"],["Arglistig verschwiegen","Verkäufer kennt den Mangel und sagt nichts"]]},
+    {title:"Fristen", rows:[["Handelskauf (Betrieb ↔ Großhändler)","Ware unverzüglich prüfen · offene Mängel unverzüglich rügen · versteckte unverzüglich nach Entdeckung – sonst gilt die Ware als genehmigt"],["Verbrauchsgüterkauf (Privatkunde)","Mängel innerhalb der Gewährleistung melden · im 1. Jahr Beweislastumkehr"],["Gewährleistung neue Ware","2 Jahre ab Übergabe"],["Arglistig verschwiegen","3 Jahre ab Ende des Jahres, in dem man es erfährt"]]},
+    {title:"Rechte des Käufers", rows:[["1. Vorrangig: Nacherfüllung","Nachbesserung (Reparatur) oder Ersatzlieferung – Käufer wählt, Verkäufer trägt die Kosten"],["2. Nachrangig (Frist abgelaufen / 2× fehlgeschlagen)","Rücktritt (nicht bei kleinem Mangel) · Minderung · Schadensersatz (nur bei Verschulden)"],["Garantie ≠ Gewährleistung","Garantie = freiwillig · Gewährleistung = gesetzlich"]]},
+    {title:"Aufbau der Mängelrüge", rows:[["Betreff","Mängelrüge + Lieferdatum + Lieferschein-/Bestellnummer"],["Bezug","Welche Lieferung?"],["Mangel","Genau: Anzahl, Artikel, Fehler"],["Forderung","z. B. Ersatzlieferung oder Nachbesserung"],["Frist","Festes Datum, angemessen"],["Ton","Sachlich und höflich · Fotos als Anlage"]]}
+  ],
+  wrongMsgs: ["Knapp daneben – schau dir den Tipp an!","Fast! Versuch’s noch einmal.","Kein Problem – Fehler sind zum Lernen da.","Nicht ganz. Du schaffst das!","Noch nicht – lies die Aufgabe nochmal genau."],
+  rightMsgs: ["Richtig! 🎉","Stark! 💪","Genau so! ✅","Super gemacht! ⭐","Sauber gestrichen! 🖌️"],
+  levelNames: ["Neuling","Wareneingang-Profi","Rügen-Kenner:in","Vertrags-Checker:in","Reklamations-Expert:in","Meister:in","Legende"]
+};
+/* ===================== Ende CONFIG – ab hier Technik ===================== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/(\d)\s+(?=\d{3}\b)/g,'$1').replace(/,/g,'.');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const BADGES=[
+  {id:"first",e:"🌱",n:"Erster Treffer",d:"Erste richtige Antwort"},
+  {id:"streak5",e:"🔥",n:"Heiße Serie",d:"5 richtig in Folge"},
+  {id:"streak10",e:"🚀",n:"Unaufhaltsam",d:"10 richtig in Folge"},
+  {id:"perfect",e:"💎",n:"Fehlerfrei",d:"Eine Mission ohne Fehler"},
+  {id:"allBasis",e:"🧩",n:"Fundament",d:"Alle Missionen auf Basis"},
+  {id:"profi",e:"🏆",n:"Profi",d:"Eine Profi-Mission geschafft"},
+  {id:"xp500",e:"⭐",n:"500 XP",d:"500 Erfahrungspunkte"},
+  {id:"master",e:"👑",n:"Meisterstück",d:"Alle Missionen auf allen Stufen"}
+];
+const fresh={xp:0,level:"basis",done:{},badges:{},bestStreak:0};
+let state;try{state={...fresh,...JSON.parse(localStorage.getItem(CONFIG.storageKey)||"{}")}}catch(e){state={...fresh}}
+let streak=0, run=null;
+function save(){try{localStorage.setItem(CONFIG.storageKey,JSON.stringify(state))}catch(e){}updateHud()}
+
+function lvlInfo(xp){const per=100;const l=Math.floor(xp/per)+1;return{l,pct:(xp%per)/per*100,name:CONFIG.levelNames[Math.min(l-1,CONFIG.levelNames.length-1)]}}
+function updateHud(){
+  const i=lvlInfo(state.xp);$("#lvl").textContent=i.l;$("#lvlBar").style.width=i.pct+"%";
+  $("#lvl").parentElement.title="Level "+i.l+" · "+i.name;
+  $("#xp").textContent=state.xp;$("#streak").textContent=streak;
+  $("#badgeCount").textContent=Object.keys(state.badges).length;renderBadges();
+}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2600)}
+function confetti(n=60){const c=["#0e6b73","#14855a","#f5b301","#e8457a","#2f8bff"];for(let i=0;i<n;i++){const d=document.createElement("i");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=pick(c);d.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}}
+function award(id){if(state.badges[id])return;state.badges[id]=Date.now();const b=BADGES.find(x=>x.id===id);toast("Neues Abzeichen: "+b.e+" "+b.n);confetti(40);save()}
+
+function renderStart(){
+  document.title=CONFIG.title+" · Übungsseite";
+  $("#brand").innerHTML=esc(CONFIG.title)+"<small>"+esc(CONFIG.subject)+"</small>";
+  $("#eyebrow").textContent=CONFIG.subject;$("#title").textContent=CONFIG.title;$("#intro").textContent=CONFIG.intro;
+  $("#roundLen").textContent=CONFIG.roundLength;
+  $("#footer").textContent=CONFIG.teacher+" · "+CONFIG.subject;
+  $("#levels").innerHTML=Object.entries(CONFIG.levels).map(([k,v])=>`<button class="level ${state.level===k?'active':''}" data-l="${k}"><b>${v.icon} ${esc(v.name)}</b><span>${esc(v.text)} · +${v.xp} XP</span></button>`).join("");
+  document.querySelectorAll(".level").forEach(b=>b.onclick=()=>{state.level=b.dataset.l;save();renderStart()});
+  $("#missions").innerHTML=CONFIG.missions.map(m=>{const p=state.done[m.id+"-"+state.level]||0;return `<button class="mission" data-m="${m.id}"><span class="mIcon">${m.icon}</span><span><b>${esc(m.title)}</b><small>${esc(m.sub||"")}</small></span><span class="ring" style="--p:${p}" data-t="${p}%"></span></button>`}).join("");
+  document.querySelectorAll(".mission").forEach(b=>b.onclick=()=>startMission(b.dataset.m));
+  $("#cheatTitle").textContent="Spickzettel · "+CONFIG.title;
+  $("#cheat").innerHTML=CONFIG.cheatsheet.map(s=>`<h3>${esc(s.title)}</h3><table>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`).join("");
+  updateHud();
+}
+function renderBadges(){$("#badges").innerHTML=BADGES.map(b=>`<div class="badge ${state.badges[b.id]?'':'locked'}"><div class="e">${b.e}</div><b>${b.n}</b><small>${b.d}</small></div>`).join("")}
+
+function startMission(id){
+  const m=CONFIG.missions.find(x=>x.id===id);const pool=m[state.level]||[];
+  run={m,qs:shuffle(pool).slice(0,CONFIG.roundLength),i:0,results:[],tries:0,hint:false};
+  $("#game").hidden=false;showQ();$("#game").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function header(){const lv=CONFIG.levels[state.level];return `<div class="gameHead"><div><div class="meta">${run.m.icon} ${esc(lv.name)} · Aufgabe ${run.i+1} von ${run.qs.length}</div><h2>${esc(run.m.title)}</h2></div><button class="btn ghost" id="quit">✕ Beenden</button></div><div class="dots">${run.qs.map((_,k)=>`<i class="${k<run.i?(run.results[k]?'ok':'bad'):k===run.i?'now':''}"></i>`).join("")}</div>`}
+const TYPE={gap:"Lücke füllen",choice:"Auswählen",truefalse:"Richtig oder falsch?",sort:"Sortieren"};
+function showQ(){
+  const q=run.qs[run.i];run.tries=0;run.hint=false;run.sel=null;
+  let body="";
+  if(q.type==="gap"){const parts=esc(q.q).split("___");body=`<div class="prompt">${parts[0]}<input class="blank" id="ans" autocomplete="off" aria-label="Antwort">${parts[1]||""}</div>`}
+  else if(q.type==="choice"){run.order=shuffle(q.options.map((o,k)=>k));body=`<div class="prompt">${esc(q.q)}</div><div class="choices">${run.order.map(k=>`<button class="choice" data-k="${k}">${esc(q.options[k])}</button>`).join("")}</div>`}
+  else if(q.type==="truefalse"){body=`<div class="prompt">${esc(q.q)}</div><div class="choices"><button class="choice" data-k="1">✔ Richtig</button><button class="choice" data-k="0">✘ Falsch</button></div>`}
+  else if(q.type==="sort"){run.cur=shuffle(q.items);if(run.cur.join()===q.items.join())run.cur.reverse();body=`<div class="prompt">${esc(q.q)}</div><div class="sortList" id="sortList"></div>`}
+  $("#game").innerHTML=header()+`<div class="promptCard"><span class="typeTag">${TYPE[q.type]}</span>${body}</div><div class="feedback" id="fb"></div><div class="actions"><button class="btn" id="hintBtn">💡 Tipp</button><button class="btn primary" id="check">Prüfen</button></div>`;
+  $("#quit").onclick=()=>{$("#game").hidden=true;renderStart()};
+  $("#hintBtn").onclick=()=>{run.hint=true;fb("info","💡 "+esc(q.hint||"Lies die Aufgabe noch einmal genau."))};
+  $("#check").onclick=check;
+  if(q.type==="gap"){const a=$("#ans");a.focus();a.onkeydown=e=>{if(e.key==="Enter")check()}}
+  if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{document.querySelectorAll(".choice").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");run.sel=+b.dataset.k});
+  if(q.type==="sort")drawSort();
+}
+function drawSort(){$("#sortList").innerHTML=run.cur.map((t,k)=>`<div class="sortItem"><b>${k+1}.</b><span>${esc(t)}</span><button data-k="${k}" data-d="-1" aria-label="nach oben">▲</button><button data-k="${k}" data-d="1" aria-label="nach unten">▼</button></div>`).join("");
+  document.querySelectorAll(".sortItem button").forEach(b=>b.onclick=()=>{const k=+b.dataset.k,j=k+ +b.dataset.d;if(j<0||j>=run.cur.length)return;[run.cur[k],run.cur[j]]=[run.cur[j],run.cur[k]];drawSort()})}
+function fb(cls,html){const el=$("#fb");el.className="feedback "+cls;el.innerHTML=html}
+function isRight(q){
+  if(q.type==="gap"){const v=norm($("#ans").value);if(!v)return null;return q.a.some(x=>norm(x)===v)}
+  if(q.type==="choice"){if(run.sel===null)return null;return run.sel===q.a}
+  if(q.type==="truefalse"){if(run.sel===null)return null;return (run.sel===1)===q.a}
+  if(q.type==="sort")return run.cur.join("|")===q.items.join("|");
+}
+function solution(q){return q.type==="gap"?q.a[0]:q.type==="choice"?q.options[q.a]:q.type==="truefalse"?(q.a?"Richtig":"Falsch"):q.items.join(" → ")}
+function check(){
+  const q=run.qs[run.i];const r=isRight(q);
+  if(r===null){fb("info","Bitte zuerst eine Antwort eingeben oder auswählen.");return}
+  run.tries++;
+  if(r){
+    streak++;state.bestStreak=Math.max(state.bestStreak,streak);
+    let gain=CONFIG.levels[state.level].xp;if(run.tries>1||run.hint)gain=Math.round(gain/2);if(streak>=3)gain+=5;
+    state.xp+=gain;run.results[run.i]=run.tries===1;
+    fb("ok",pick(CONFIG.rightMsgs)+` <span style="float:right">+${gain} XP${streak>=3?" · 🔥 Serie!":""}</span><small>${esc(q.explain||"")}</small>`);
+    award("first");if(streak>=5)award("streak5");if(streak>=10)award("streak10");if(state.xp>=500)award("xp500");
+    $("#xp").parentElement.classList.remove("pop");void $("#xp").offsetWidth;$("#xp").parentElement.classList.add("pop");
+    save();next();
+  }else{
+    streak=0;updateHud();
+    if(run.tries<2){fb("bad",esc(pick(CONFIG.wrongMsgs))+`<small>💡 ${esc(q.hint||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse"){document.querySelectorAll(".choice.sel").forEach(b=>{b.classList.add("wrong");b.classList.remove("sel")});run.sel=null}}
+    else{run.results[run.i]=false;fb("bad",`Die Lösung ist: <b>${esc(solution(q))}</b><small>${esc(q.explain||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>{const k=+b.dataset.k;if(q.type==="choice"?k===q.a:(k===1)===q.a)b.classList.add("right")});
+      next()}
+  }
+}
+function next(){const b=$("#check");b.textContent=run.i+1<run.qs.length?"Weiter →":"Auswertung";$("#hintBtn").hidden=true;
+  b.onclick=()=>{run.i++;run.i<run.qs.length?showQ():finish()};b.focus()}
+function finish(){
+  const ok=run.results.filter(Boolean).length,n=run.qs.length,pct=Math.round(ok/n*100);
+  const key=run.m.id+"-"+state.level;state.done[key]=Math.max(state.done[key]||0,pct);
+  if(pct===100)award("perfect");if(state.level==="profi"&&pct>=60)award("profi");
+  if(CONFIG.missions.every(m=>(state.done[m.id+"-basis"]||0)>=60))award("allBasis");
+  if(CONFIG.missions.every(m=>Object.keys(CONFIG.levels).every(l=>(state.done[m.id+"-"+l]||0)>=60)))award("master");
+  save();const stars=pct>=90?3:pct>=60?2:pct>=30?1:0;if(stars>=2)confetti();
+  const msg=stars===3?"Hervorragend!":stars===2?"Gut gemacht!":stars===1?"Ein Anfang – nochmal üben lohnt sich!":"Nicht aufgeben – schau in den Spickzettel und versuch es erneut.";
+  $("#game").innerHTML=`<div class="result"><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><h2>${msg}</h2><p>${ok} von ${n} beim ersten Versuch richtig · Level ${lvlInfo(state.xp).l} (${esc(lvlInfo(state.xp).name)})</p><div class="actions"><button class="btn primary" id="again">↻ Nochmal</button><button class="btn" id="back">Andere Mission</button></div></div>`;
+  $("#again").onclick=()=>startMission(run.m.id);$("#back").onclick=()=>{$("#game").hidden=true;renderStart();$("#missionSection").scrollIntoView({behavior:"smooth"})};
+}
+$("#cheatBtn").onclick=()=>{const s=$("#cheatSection");s.hidden=!s.hidden;if(!s.hidden)s.scrollIntoView({behavior:"smooth"})};
+$("#resetBtn").onclick=()=>{if(confirm("Wirklich den ganzen Fortschritt löschen?")){state={...fresh};streak=0;save();renderStart()}};
+renderStart();
+</script>
+</body>
+</html>
